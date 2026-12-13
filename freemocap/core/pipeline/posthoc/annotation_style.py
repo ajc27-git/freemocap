@@ -13,6 +13,10 @@ from skellytracker.core import TrackerConfig  # noqa: TC002 - evaluated by beart
 from skellytracker.core.annotation.keypoint_annotator import KeypointAnnotator, KeypointAnnotatorConfig, StageKeypointAnnotator
 from skellytracker.core.detectors.keypoint_detectors.charuco.charuco_annotator import CharucoAnnotator, CharucoAnnotatorConfig
 from skellytracker.core.detectors.keypoint_detectors.charuco import CharucoDetectorConfig
+from skellytracker.core.detectors.keypoint_detectors.color import (
+    ColorAnnotator,
+    ColorDetectorConfig,
+)
 from skellytracker.core.detectors.keypoint_detectors.mediapipe.body.mediapipe_pose_detector import MediapipePoseDetectorConfig
 from freemocap.core.tracking.tracker_definitions import MEDIAPIPE_WHOLEBODY_DEFINITION, RTMPOSE_WHOLEBODY_DEFINITION, tracker_definition
 
@@ -148,6 +152,9 @@ def build_observation_annotator(tracker_config: TrackerConfig) -> KeypointAnnota
                 elif isinstance(detector, CharucoDetectorConfig):
                     stage_annotators[stage.name] = CharucoAnnotator(
                         config=CharucoAnnotatorConfig(), board_def=detector.board)
+                elif isinstance(detector, ColorDetectorConfig):
+                    stage_annotators[stage.name] = ColorAnnotator(
+                        markers=tuple(detector.markers))
         return KeypointAnnotator(config=KeypointAnnotatorConfig(stage_schemas=schemas),
                                  stage_annotators=stage_annotators)
     uses_mediapipe = False
@@ -162,6 +169,12 @@ def build_observation_annotator(tracker_config: TrackerConfig) -> KeypointAnnota
                     raise ValueError(f"Multiple Charuco annotation definitions for stage {stage.name}")
                 stage_annotators[stage.name] = CharucoAnnotator(
                     config=CharucoAnnotatorConfig(), board_def=detector.board,
+                )
+            elif isinstance(detector, ColorDetectorConfig):
+                if stage.name in stage_annotators:
+                    raise ValueError(f"Multiple colour annotation definitions for stage {stage.name}")
+                stage_annotators[stage.name] = ColorAnnotator(
+                    markers=tuple(detector.markers),
                 )
 
     definition = tracker_definition(tracker_config.preset_name) if tracker_config.preset_name else (

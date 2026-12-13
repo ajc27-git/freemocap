@@ -53,6 +53,10 @@ from freemocap.core.tracking.tracker_definitions import MEDIAPIPE_WHOLEBODY_DEFI
 from freemocap.core.types.channel_kind import ChannelKind
 from freemocap.system.recording_structure.recording_structure import RecordingStructure
 
+from skellytracker.core.tracker.tracker_presets import COLOR_STAGE_NAME
+
+COLOR_POINT_NAME_PREFIX = f"{COLOR_STAGE_NAME}."
+
 
 def build_recording_pipeline(*, sources: RecordingVideoSources, recording: RecordingInfo,
     config: PosthocMocapPipelineConfig, run_session: RunSaveSession | None = None, execution_provider: str = "cpu", annotate: bool = False,
@@ -105,6 +109,13 @@ def build_recording_pipeline(*, sources: RecordingVideoSources, recording: Recor
         from skellytracker.core.tracker.tracker_presets import with_charuco_tracker
         tracker_config = with_charuco_tracker(tracker_config, config.charuco_board)
         bundles += (build_charuco_board_bundle(board=config.charuco_board),)
+    if config.color_tracking_enabled:
+        from skellytracker.core.tracker.tracker_presets import with_color_tracker
+        tracker_config = with_color_tracker(
+            tracker_config,
+            [marker.model_dump() for marker in config.color_markers],
+            use_morphological_ops=config.color_tracking_use_morphological_ops,
+        )
     model_name = config.rtmpose_model_name if config.detector_type == "rtmpose" else MEDIAPIPE_WHOLEBODY_DEFINITION.name
     if config.detector_type == "rtmw_mediapipe_hands":
         model_name = f"{config.rtmpose_model_name}+mediapipe_hands"
@@ -260,14 +271,27 @@ def build_recording_pipeline(*, sources: RecordingVideoSources, recording: Recor
         reference = SpatialReference.for_camera_count(len(videos)).model_copy(update={
             "alignment": ReferenceAlignmentDescriptor.from_result(result=aligned.alignment),
             "additional_transform": config.body_alignment.additional_transform})
+        point_names = aligned.triangulation.keypoint_names
+        spatial_series = [
+            SpatialPointSeries(definition=PointSeriesDefinition(kind=kind,
+                sensor_group=sources.sensor_group, source=tracker_source, names=point_names,
+                reference=reference), values=values) for kind, values in (
+                    (ChannelKind.RAW_KEYPOINTS_3D, aligned.triangulation.reconstruction.points_3d),
+                    (ChannelKind.KEYPOINTS_3D, aligned.filtered_points))]
+        color_indices = [index for index, name in enumerate(point_names)
+                         if name.startswith(COLOR_POINT_NAME_PREFIX)]
+        if color_indices:
+            raw_points = np.asarray(aligned.triangulation.reconstruction.points_3d)
+            spatial_series.append(SpatialPointSeries(
+                definition=PointSeriesDefinition(kind=ChannelKind.COLOR_MARKERS_3D,
+                    sensor_group=sources.sensor_group, source=tracker_source,
+                    names=tuple(point_names[index] for index in color_indices),
+                    reference=reference),
+                values=raw_points[:, color_indices, :]))
         return replace(request, reuse_observations=True,
             camera_assignment=camera_assignment_metadata(science.matching_result, science.camera_geometry),
             camera_geometry=tuple(aligned.camera_geometry[source] for source in videos),
-            spatial_series=tuple(SpatialPointSeries(definition=PointSeriesDefinition(kind=kind,
-                sensor_group=sources.sensor_group, source=tracker_source, names=aligned.triangulation.keypoint_names,
-                reference=reference), values=values) for kind, values in (
-                    (ChannelKind.RAW_KEYPOINTS_3D, aligned.triangulation.reconstruction.points_3d),
-                    (ChannelKind.KEYPOINTS_3D, aligned.filtered_points))),
+            spatial_series=tuple(spatial_series),
             filtering=filtered.report,
             reprojection=NamedReprojectionDiagnostics(source_ids=aligned.triangulation.sources,
                 point_names=aligned.triangulation.diagnostic_point_names, values=aligned.triangulation.reconstruction.diagnostics),

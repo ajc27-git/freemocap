@@ -4,7 +4,7 @@ from typing import Literal
 from freemocap.core.reconstruction.alignment_config import MocapAlignmentConfig
 from freemocap.core.reconstruction.posthoc_filtering import PosthocFilterConfig
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from skellytracker.core import TrackerConfig
 from skellytracker.core.detectors.keypoint_detectors.mediapipe.mediapipe_model_manager import (
     MediapipePoseModelComplexity,
@@ -16,6 +16,31 @@ from freemocap.core.tasks.calibration.camera_matching.matching_models import Cam
 from freemocap.core.tracking.board_selection import CharucoBoardMode
 from skellytracker.core.detectors.keypoint_detectors.charuco import CharucoBoardDefinition
 
+
+
+class ColorMarkerConfig(BaseModel):
+    """One colour class detected by the legacy-style colour tracker."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    name: str = Field(default="marker_1", min_length=1)
+    target_color_rgb: tuple[int, int, int] = Field(
+        default=(255, 0, 0), alias="targetColorRgb"
+    )
+    enabled: bool = True
+    hue_tolerance: int = Field(default=20, ge=0, le=180, alias="hueTolerance")
+    saturation_tolerance: int = Field(default=70, ge=0, le=255, alias="saturationTolerance")
+    value_tolerance: int = Field(default=70, ge=0, le=255, alias="valueTolerance")
+    min_contour_area: int = Field(default=100, ge=0, alias="minContourArea")
+    min_circularity: float = Field(default=0.5, ge=0.0, le=1.0, alias="minCircularity")
+    min_solidity: float = Field(default=0.5, ge=0.0, le=1.0, alias="minSolidity")
+
+    @field_validator("target_color_rgb")
+    @classmethod
+    def validate_rgb(cls, value: tuple[int, int, int]) -> tuple[int, int, int]:
+        if any(channel < 0 or channel > 255 for channel in value):
+            raise ValueError("target_color_rgb channels must be in 0..255")
+        return value
 
 
 class PosthocMocapPipelineConfig(BaseModel):
@@ -149,6 +174,13 @@ class PosthocMocapPipelineConfig(BaseModel):
         description="Frames per second of the recorded video. Used to compute redetect_interval (redetect every 5 s). Set this from cv2.CAP_PROP_FPS before constructing the config for accurate cadence.",
     )
     tracker_config: TrackerConfig | None = Field(default=None)
+    color_tracking_enabled: bool = Field(default=False, alias="colorTrackingEnabled")
+    color_markers: list[ColorMarkerConfig] = Field(
+        default_factory=lambda: [ColorMarkerConfig()], alias="colorMarkers"
+    )
+    color_tracking_use_morphological_ops: bool = Field(
+        default=True, alias="colorTrackingUseMorphologicalOps"
+    )
     calibration_toml_path: str | None = Field(
         default=None,
         alias="calibrationTomlPath",
@@ -198,6 +230,17 @@ class PosthocMocapPipelineConfig(BaseModel):
         stages = ('observations', 'triangulation', 'filtering', 'scale_fit', 'reconstruction')
         if stages.index(self.start_stage) > stages.index(self.stop_stage):
             raise ValueError('stopStage must not precede startStage')
+        return self
+
+    @model_validator(mode="after")
+    def _validate_color_tracking(self) -> "PosthocMocapPipelineConfig":
+        names = [marker.name for marker in self.color_markers]
+        if len(set(names)) != len(names):
+            raise ValueError("Colour marker names must be unique")
+        if self.color_tracking_enabled and not any(
+            marker.enabled for marker in self.color_markers
+        ):
+            raise ValueError("Colour tracking requires at least one enabled marker")
         return self
 
     @model_validator(mode="after")

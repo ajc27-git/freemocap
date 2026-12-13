@@ -25,6 +25,7 @@ const DATA_ROW_INFO: Record<ExportChannelKind, {title: string; text: ReactNode}>
     LANDMARKS_3D: {title: '3D landmarks', text: <p>Model landmarks placed by each solved segment pose and the fitted scale.</p>},
     KEYPOINTS_3D: {title: '3D keypoints - filtered', text: <p>Tracker-named 3D keypoints after gap filling and filtering.</p>},
     RAW_KEYPOINTS_3D: {title: '3D keypoints - raw triangulated', text: <p>Tracker-named 3D keypoints as triangulated, before gap filling and filtering.</p>},
+    COLOR_MARKERS_3D: {title: '3D colour markers', text: <p>Colour-marker points triangulated from every camera, independent of the skeleton model.</p>},
     OVERLAY_2D: {title: '2D keypoints - camera observations', text: <p>Each camera’s 2D tracker observations.</p>},
     SEGMENT_POSES: {title: 'Rigid-body segments', text: <p>Each segment’s origin position and world orientation quaternion.</p>},
 };
@@ -85,6 +86,7 @@ export default function MocapExportSettings({path, processing, sourceRunId}: {pa
         {key:'LANDMARKS_3D', label:'3D landmarks'},
         {key:'KEYPOINTS_3D', label:'3D keypoints - filtered'},
         {key:'RAW_KEYPOINTS_3D', label:'3D keypoints - raw triangulated'},
+        {key:'COLOR_MARKERS_3D', label:'3D colour markers'},
         {key:'OVERLAY_2D', label:'2D keypoints - camera observations'},
         {key:'SEGMENT_POSES', label:'Rigid-body segments - positions and world quaternions'},
     ];

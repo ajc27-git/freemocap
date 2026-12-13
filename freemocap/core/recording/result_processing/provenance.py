@@ -74,7 +74,8 @@ def stage_settings(stage: ProcessingStage, config: dict, *, filtering=None) -> d
     """Stage-owned options only; UI/export choices never become numerical settings."""
     if stage == ProcessingStage.OBSERVATIONS:
         return {key: config[key] for key in ("detector_type", "tracker_config", "charuco_tracking_enabled",
-            "board_mode", "charuco_board") if key in config}
+            "board_mode", "charuco_board", "color_tracking_enabled", "color_markers",
+            "color_tracking_use_morphological_ops") if key in config}
     if stage == ProcessingStage.TIMING:
         return {"video_fps": config["video_fps"]} if "video_fps" in config else {}
     if stage == ProcessingStage.TRIANGULATION:

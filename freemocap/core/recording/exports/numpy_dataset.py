@@ -63,6 +63,7 @@ def channel_definitions(metadata, run_id, selected):
         'mediapipe_detection_confidence', 'mediapipe_presence_confidence', 'mediapipe_tracking_confidence',
         'mediapipe_num_hands', 'mediapipe_num_faces', 'body_alignment', 'anchor_segment_name',
         'charuco_tracking_enabled', 'charuco_board', 'board_mode', 'segment_origins',
+        'color_tracking_enabled', 'color_markers', 'color_tracking_use_morphological_ops',
         'segment_parents', 'joint_angle_names'}
     retained_sources = set()
     def retain_source(source_id):

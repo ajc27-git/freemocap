@@ -55,6 +55,30 @@ export interface PosthocFilterConfig {
     order: number;
 }
 
+export interface ColorMarkerConfig {
+    name: string;
+    targetColorRgb: [number, number, number];
+    enabled: boolean;
+    hueTolerance: number;
+    saturationTolerance: number;
+    valueTolerance: number;
+    minContourArea: number;
+    minCircularity: number;
+    minSolidity: number;
+}
+
+export const DEFAULT_COLOR_MARKER: ColorMarkerConfig = {
+    name: "marker_1",
+    targetColorRgb: [255, 0, 0],
+    enabled: true,
+    hueTolerance: 20,
+    saturationTolerance: 70,
+    valueTolerance: 70,
+    minContourArea: 100,
+    minCircularity: 0.5,
+    minSolidity: 0.5,
+};
+
 export type DetectorType = "rtmpose" | "mediapipe" | "rtmw_mediapipe_hands" | "dlc";
 export type RTMPoseModelName = "rtmw-x-l_256x192" | "rtmw-x-l_384x288" | "rtmw-l-m_256x192";
 export type MediapipeModelComplexity = "lite" | "full" | "heavy";
@@ -76,6 +100,8 @@ export const RTMPOSE_MODELS: { label: string; value: RTMPoseModelName }[] = [
 export interface MocapConfig {
     cameraMatching: CameraMatchingOptions;
     charucoTrackingEnabled: boolean;
+    colorTrackingEnabled: boolean;
+    colorMarkers: ColorMarkerConfig[];
     detector: MediapipeDetectorConfig;
     triangulation: TriangulationConfig;
     posthoc_filter: PosthocFilterConfig;
@@ -200,6 +226,8 @@ const DEFAULT_MOCAP_CONFIG: MocapConfig = {
     posthoc_filter: {...DEFAULT_POSTHOC_FILTER_CONFIG},
 
     charucoTrackingEnabled: true,
+    colorTrackingEnabled: false,
+    colorMarkers: [{...DEFAULT_COLOR_MARKER, targetColorRgb: [...DEFAULT_COLOR_MARKER.targetColorRgb]}],
     detectorType: "rtmpose",
     dlcModelPath: null,
     dlcGeometryPath: null,
@@ -311,6 +339,23 @@ export const mocapSlice = createSlice({
         },
         mocapCharucoTrackingChanged: (state, action: PayloadAction<boolean>) => {
             state.config.charucoTrackingEnabled = action.payload;
+        },
+        mocapColorTrackingChanged: (state, action: PayloadAction<boolean>) => {
+            state.config.colorTrackingEnabled = action.payload;
+        },
+        mocapColorMarkerAdded: (state) => {
+            const used = new Set(state.config.colorMarkers.map(marker => marker.name));
+            let index = state.config.colorMarkers.length + 1;
+            while (used.has(`marker_${index}`)) index += 1;
+            state.config.colorMarkers.push({...DEFAULT_COLOR_MARKER, name: `marker_${index}`});
+        },
+        mocapColorMarkerRemoved: (state, action: PayloadAction<number>) => {
+            if (state.config.colorMarkers.length <= 1) return;
+            state.config.colorMarkers.splice(action.payload, 1);
+        },
+        mocapColorMarkerUpdated: (state, action: PayloadAction<{index: number; updates: Partial<ColorMarkerConfig>}>) => {
+            const marker = state.config.colorMarkers[action.payload.index];
+            if (marker) Object.assign(marker, action.payload.updates);
         },
         mocapDlcSettingsChanged: (state, action: PayloadAction<Partial<Pick<MocapConfig, 'dlcModelPath' | 'dlcGeometryPath' | 'dlcConfidenceThreshold' | 'dlcExecutionProvider' | 'dlcTriangulationEnabled'>>>) => {
             Object.assign(state.config, action.payload);
@@ -518,6 +563,10 @@ export const {
     referenceTransformEnabledUpdated,
     cameraMatchingUpdated,
     mocapCharucoTrackingChanged,
+    mocapColorTrackingChanged,
+    mocapColorMarkerAdded,
+    mocapColorMarkerRemoved,
+    mocapColorMarkerUpdated,
     mocapDetectorTypeChanged,
     mocapDlcSettingsChanged,
     mocapRtmPoseModelNameChanged,

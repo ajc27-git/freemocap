@@ -30,6 +30,7 @@ DATA_LABELS = {
     'OVERLAY_2D': '2d_overlay',
     'RAW_KEYPOINTS_3D': '3d_keypoints_raw',
     'KEYPOINTS_3D': '3d_keypoints_filtered',
+    'COLOR_MARKERS_3D': '3d_color_markers',
     'LANDMARKS_3D': '3d_landmarks',
     'SEGMENT_POSES': '3d_segment_poses',
 }

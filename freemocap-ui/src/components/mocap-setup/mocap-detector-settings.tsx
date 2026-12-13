@@ -8,6 +8,7 @@ import SettingToggleSwitch from '@/components/common/settings-layout/setting-tog
 import {useMocap} from '@/hooks/useMocap';
 import {useDetectorOptions, DETECTOR_OPTIONS} from './detector-options';
 import {BOARD_GROUP_INFO, CHARUCO_INFO, DetectorSettingRows, type DetectorSettingsValue} from './detector-setting-rows';
+import ColorMarkerSettings from './color-marker-settings';
 
 export default function MocapDetectorSettings() {
     const detectorOptions = useDetectorOptions(DETECTOR_OPTIONS);
@@ -67,5 +68,7 @@ export default function MocapDetectorSettings() {
         <SettingRow label="Detect and reconstruct Charuco board" info={CHARUCO_INFO}
             control={<SettingToggleSwitch label="Detect and reconstruct Charuco board" isToggled={detectBoard}
                 onToggle={enabled => dispatch(mocapCharucoTrackingChanged(enabled))}/>}/></>}
+
+        <ColorMarkerSettings/>
     </>;
 }

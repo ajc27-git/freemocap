@@ -30,7 +30,7 @@ def data_channels(run):
     """User-facing data products; segment poses pair saved positions and rotations."""
     available = available_channels(run)
     result = [item for item in available if item[0].channel in
-              {'LANDMARKS_3D', 'RAW_KEYPOINTS_3D', 'KEYPOINTS_3D', 'OVERLAY_2D'} and not item[0].static]
+              {'LANDMARKS_3D', 'RAW_KEYPOINTS_3D', 'KEYPOINTS_3D', 'COLOR_MARKERS_3D', 'OVERLAY_2D'} and not item[0].static]
     for context, channel, _ in available:
         if context.channel != 'SEGMENT_ORIGINS':
             continue

@@ -10,7 +10,7 @@ class ExportOptions(BaseModel):
     model_config = ConfigDict(extra='forbid', frozen=True)
     # Compatibility override for older clients. New clients share data across formats.
     wide_csv: tuple[ChannelSelection, ...] | None = None
-    data: tuple[Literal['LANDMARKS_3D', 'RAW_KEYPOINTS_3D', 'KEYPOINTS_3D', 'OVERLAY_2D', 'SEGMENT_POSES'], ...] = ('LANDMARKS_3D',)
+    data: tuple[Literal['LANDMARKS_3D', 'RAW_KEYPOINTS_3D', 'KEYPOINTS_3D', 'COLOR_MARKERS_3D', 'OVERLAY_2D', 'SEGMENT_POSES'], ...] = ('LANDMARKS_3D',)
     formats: tuple[str, ...] = ()
 
     @model_validator(mode='after')
