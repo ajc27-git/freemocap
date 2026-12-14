@@ -18,7 +18,7 @@ from freemocap.core.recording.data_descriptors.recording_descriptor import Chann
 from freemocap.core.recording.data_descriptors.sample_conventions import SampleComponent, SampleUnit
 from freemocap.core.types.channel_kind import ChannelKind
 
-PointSeriesKind = Literal[ChannelKind.RAW_KEYPOINTS_3D, ChannelKind.KEYPOINTS_3D]
+PointSeriesKind = Literal[ChannelKind.RAW_KEYPOINTS_3D, ChannelKind.KEYPOINTS_3D, ChannelKind.COLOR_MARKERS_3D]
 
 
 class SpatialReferenceName(StrEnum):
@@ -97,7 +97,7 @@ class PointSeriesDefinition(Descriptor):
                     SampleComponent.Z,
                 )
             },
-            stage=ProcessingStage.TRIANGULATION if self.kind == ChannelKind.RAW_KEYPOINTS_3D else ProcessingStage.FILTERING,
+            stage=ProcessingStage.TRIANGULATION if self.kind in (ChannelKind.RAW_KEYPOINTS_3D, ChannelKind.COLOR_MARKERS_3D) else ProcessingStage.FILTERING,
         )
 
 

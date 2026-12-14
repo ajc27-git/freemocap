@@ -242,6 +242,11 @@ def build_recording_pipeline(*, sources: RecordingVideoSources, recording: Recor
         if dlc_metadata is not None:
             from pydantic import TypeAdapter
             definition["dlc_model"] = TypeAdapter(type(dlc_metadata)).dump_python(dlc_metadata, mode="json")
+        # Only enabled markers produce keypoints, so advertise exactly those; the Blender
+        # addon reads this list to colour each COLOR_MARKERS_3D series by name.
+        definition["color_markers"] = [
+            marker.model_dump(mode="json") for marker in config.color_markers if marker.enabled
+        ] if config.color_tracking_enabled else []
         definition["execution"] = {"requested_provider": execution_provider, "timestamp_policy": "relative_recording_group_milliseconds"}
         return ObservationRecordingRequest(recording=recording,
             group=ObservationGroup(name=sources.sensor_group, frames=collection.frames, videos=videos),
@@ -278,7 +283,10 @@ def build_recording_pipeline(*, sources: RecordingVideoSources, recording: Recor
                 reference=reference), values=values) for kind, values in (
                     (ChannelKind.RAW_KEYPOINTS_3D, aligned.triangulation.reconstruction.points_3d),
                     (ChannelKind.KEYPOINTS_3D, aligned.filtered_points))]
-        color_indices = [index for index, name in enumerate(point_names)
+        # Triangulation strips the stage prefix from `point_names` ("color_markers.marker_1"
+        # -> "marker_1"), so select colour points on the still-qualified diagnostic axis,
+        # which shares the same order as the triangulated point columns.
+        color_indices = [index for index, name in enumerate(aligned.triangulation.diagnostic_point_names)
                          if name.startswith(COLOR_POINT_NAME_PREFIX)]
         if color_indices:
             raw_points = np.asarray(aligned.triangulation.reconstruction.points_3d)
